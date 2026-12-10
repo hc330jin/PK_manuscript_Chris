@@ -1,13 +1,10 @@
-Our estimation proceeds in three stages. We first estimate the physical SVCJ
-law from historical returns, then calibrate its risk-neutral counterpart to
-option prices, and finally combine the two predictive return densities at a
-common horizon to construct the pricing kernel. The first two subsections
-use known generating parameters and artificial return or option-price data
-to assess recovery by MCMC and Monte Carlo-based calibration, respectively.
-The final subsection illustrates the density-ratio construction with the
-January 2024 pilot and states its current diagnostic limitations. The formal
-empirical application in Section~\ref{sec:empirical_analysis} instead uses
-observed returns and option transactions over the full 2024 calendar year.
+Our estimator has three stages. We first estimate the physical SVCJ law from
+historical returns, then calibrate its risk-neutral counterpart to option
+prices, and finally combine the two predictive return densities at a common
+horizon to construct the pricing kernel. The first two stages are validated on
+known generating parameters in the Simulation Study. The observed-data
+application and the January 2024 pricing-kernel pilot are reported separately
+in Section~\ref{sec:empirical_analysis}.
 
 \subsection{Physical-measure parameter estimation}
 \label{subsec:p_parameter_estimation}
@@ -35,27 +32,7 @@ $\alpha^\mathbb{P}>0$ and $0<\beta^\mathbb{P}<1$ imply the no-jump long-run vari
 $\theta^\mathbb{P}=\alpha^\mathbb{P}/(1-\beta^\mathbb{P})$ and mean-reversion rate
 $\kappa^\mathbb{P}=1-\beta^\mathbb{P}$.
 
-{\color{red}
-To illustrate the return behavior implied by these dynamics,
-Figure~\ref{fig:p_t100k_return_timeseries} plots a representative simulated
-path of 100,000 daily returns generated using the benchmark parameter vector
-reported in Equation~\eqref{eq:p_simulation_true_parameters}. The persistent
-concentration of returns around zero reflects the stochastic variance process,
-whereas the occasional large positive and negative observations arise from
-diffusive shocks and the jump component. The figure is a simulated
-illustration of the model dynamics, rather than observed Bitcoin data or
-evidence of empirical model fit.
-}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.96\textwidth]{Sections/03_methodology_figures/P_return_timeseries_n100000_transparent.png}
-\caption{{\color{red}\textbf{Simulated physical-measure return series for
-$T=100{,}000$.} The figure shows all 100,000 returns from replication 1 of
-the master path used in the parameter-recovery and posterior residual
-diagnostics. The horizontal dotted line marks zero return.}}
-\label{fig:p_t100k_return_timeseries}
-\end{figure}
 
 Because the variance path, jump indicators, and jump sizes are latent, we use
 Bayesian data augmentation to update them jointly with the structural
@@ -68,294 +45,6 @@ ancillary--sufficiency interweaving and the adaptive Fisher-transformed
 proposal for $\rho$.} Successive rolling windows are warm-started from the
 preceding posterior mean, while the latent jump indicators remain stochastic
 states updated within the sampler rather than externally imposed observations.
-
-\subsubsection{Simulation design for P-parameter recovery}
-\label{subsubsec:p_parameter_recovery}
-
-Before estimating the model from observed returns, we evaluate whether the
-MCMC implementation can recover known physical-measure parameters and whether
-recovery improves with sample length.  The data-generating vector follows the
-reference implementation,
-\begin{align}
-\boldsymbol{\theta}^{P}_0
-&=(\mu,\alpha,\beta,\sigma_v,\rho,\lambda,
-   \mu_y,\sigma_y,\rho_j,\mu_v,V_0)' \\
-&=(0.002,3.5\times10^{-5},0.95,0.005,-0.2,0.05,
-   -0.01,0.11,-0.5,0.0006,0.0007)'.
-\label{eq:p_simulation_true_parameters}
-\end{align}
-These values imply $\kappa=0.05$ and $\theta=0.0007$.  {\color{red}The baseline
-conditional block is implemented in $(\alpha,\beta)$, while the B2 move below
-additionally proposes the transformed coordinates $(\kappa,\theta)$ jointly
-with $\sigma_v$.} The economically interpretable $(\kappa,\theta)$ are
-calculated from every retained draw and reported alongside the directly
-sampled parameters.
-
-We generate 20 independent master paths of 100,000 daily returns. Within each
-replication, estimation uses the nested prefixes
-\begin{equation}
-\mathcal{Y}_{10}\subset\mathcal{Y}_{100}
-\subset\mathcal{Y}_{1000}\subset\mathcal{Y}_{10{,}000}
-\subset\mathcal{Y}_{100{,}000},
-\end{equation}
-so changes across $n$ are not confounded by different simulated histories.
-For every replication--sample-size pair, four chains start from deliberately
-dispersed parameter vectors. {\color{red}The completed recovery study uses
-100,000 MCMC sweeps per chain, of which the first 50,000 are discarded.}
-The sampler combines
-ancillary--sufficiency interweaving between centered and noncentered variance
-representations with three kernel changes selected in preliminary experiments.
-The B2 move jointly proposes $(\log\kappa,\log\theta,\log\sigma_v)$ and adapts
-its proposal covariance during burn-in.  The C update conditions the
-jump-distribution parameters only on dates currently classified as jumps.  The
-E update analytically integrates out jump sizes when drawing each jump
-indicator and then refreshes the corresponding variance and return jump sizes
-conditionally within the same block.  An adaptive Fisher-transformed proposal
-for $\rho$ is also used during burn-in, and no sign restriction is imposed on
-$\rho_j$.  Posterior means and 90\% equal-tail credible intervals are computed
-from the pooled retained draws of the four chains.
-
-For parameter $j$ and replication $b$, absolute percentage error is
-\begin{equation}
-\operatorname{APE}_{jb}(n)
-=100\left|\frac{\widehat\theta_{jb}(n)-\theta_{0,j}}
-{\theta_{0,j}}\right|.
-\label{eq:p_parameter_ape}
-\end{equation}
-The reported mean APE averages this quantity across the 20 replications.
-We additionally calculate across-replication bias, RMSE, and empirical coverage
-of the 90\% credible interval.  Mixing is evaluated separately for each
-replication--sample-size pair using rank-normalized split $\widehat R$, bulk
-effective sample size (ESS), and tail ESS. We report two diagnostic counts.
-The strict count requires every reported parameter and the stored conditional
-log-likelihood statistic to have $\widehat R\leq1.01$, bulk ESS $\geq400$,
-tail ESS $\geq400$, and no nonfinite draws. For comparison with the reference
-sampler's diagnostic convention, the second count requires only
-$\widehat R<1.05$ for these quantities, without an ESS requirement. An
-$\widehat R$-only pass does not by itself establish reliable posterior
-estimation. Estimates from failed groups remain in the table rather than
-being selectively discarded.
-
-\begin{table}[htbp]
-\centering
-\scriptsize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrrr}
-\toprule
-& & \multicolumn{2}{c}{$n=1{,}000$} & \multicolumn{2}{c}{$n=10{,}000$}
-& \multicolumn{2}{c}{$n=100{,}000$}\\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
-Parameter & True value & Estimate & APE (\%) & Estimate & APE (\%)
-& Estimate & APE (\%)\\
-\midrule
-$V_0$      & 0.000700 & 0.001499 & 117.6 & 0.001373 & 102.0 & 0.001369 & 102.3\\
-$\mu$      & 0.002000 & 0.002232 & 40.2 & 0.001898 & 11.8 & 0.002004 & 3.9\\
-$\mu_y$    & $-0.010000$ & $-0.020461$ & 232.2 & $-0.009710$ & 56.6 & $-0.009974$ & 25.8\\
-$\sigma_y$ & 0.110000 & 0.107114 & 12.8 & 0.109923 & 3.5 & 0.109620 & 1.5\\
-$\lambda$  & 0.050000 & 0.050361 & 25.1 & 0.048826 & 7.7 & 0.050367 & 2.7\\
-$\alpha$   & 0.000035 & 0.000074 & 116.9 & 0.000038 & 16.4 & 0.000034 & 4.9\\
-$\beta$    & 0.950000 & 0.913461 & 4.0 & 0.946815 & 0.5 & 0.950201 & 0.2\\
-$\rho$     & $-0.200000$ & $-0.184725$ & 72.8 & $-0.200665$ & 23.8 & $-0.202253$ & 7.2\\
-$\sigma_v$ & 0.005000 & 0.006501 & 30.8 & 0.005097 & 4.9 & 0.004815 & 4.0\\
-$\rho_j$   & $-0.500000$ & $-0.580321$ & 323.0 & 0.253385 & 636.9 & 0.119107 & 796.5\\
-$\mu_v$    & 0.000600 & 0.000990 & 65.0 & 0.000672 & 15.5 & 0.000603 & 4.0\\
-$\kappa$   & 0.050000 & 0.086539 & 75.3 & 0.053185 & 10.2 & 0.049799 & 3.3\\
-$\theta$   & 0.000700 & 0.000837 & 30.9 & 0.000709 & 7.6 & 0.000679 & 3.9\\
-\midrule
-All diagnostics pass & & \multicolumn{2}{c}{5/20}
-& \multicolumn{2}{c}{0/20} & \multicolumn{2}{c}{0/20}\\
-$\widehat R<1.05$ only & & \multicolumn{2}{c}{19/20}
-& \multicolumn{2}{c}{20/20} & \multicolumn{2}{c}{20/20}\\
-{\color{red}Diagnostic rerun elapsed time (min)} & & \multicolumn{2}{c}{{\color{red}1.34}}
-& \multicolumn{2}{c}{{\color{red}8.67}} & \multicolumn{2}{c}{{\color{red}86.46}}\\
-\bottomrule
-\end{tabular}%
-}
-\caption{\textbf{Simulation-based recovery of physical-measure SVCJ parameters.}
-The table reports posterior means and mean absolute percentage errors across
-20 independent replications. The table displays the three longest of five
-nested return samples used in each replication, together with
-{\color{red}four chains with 50,000 retained draws per chain.} The penultimate row reports
-groups satisfying $\widehat R\leq1.01$ and bulk/tail ESS $\geq400$ for all
-reported parameters and the stored conditional log-likelihood; the final row
-uses only $\widehat R<1.05$ for those quantities. APE is computed within each
-replication before averaging and is therefore not generally equal to the
-percentage error of the reported mean. {\color{red}The elapsed-time row gives
-the complete wall-clock time for separate replication-1 diagnostic reruns at
-each displayed sample length, each using four parallel chains of 50,000 sweeps
-and 25,000 burn-in sweeps; these values are not runtimes of the 20-replication
-recovery experiment.}}
-\label{tab:p_parameter_recovery_simulation}
-\end{table}
-
-Table~\ref{tab:p_parameter_recovery_simulation} shows substantial improvement
-in most parameters as the return sample grows. Mean APE for $\kappa$ falls
-from 75.3\% at $n=1{,}000$ to 10.2\% at $n=10{,}000$ and 3.3\% at
-$n=100{,}000$; the corresponding values for $\theta$ are 30.9\%, 7.6\%, and
-3.9\%. At $n=100{,}000$, the posterior means of $\mu$, $\alpha$, $\beta$,
-$\sigma_v$, $\rho$, $\lambda$, $\mu_y$, $\sigma_y$, $\mu_v$, $\kappa$, and
-$\theta$ are all close to their generating values. The two main exceptions are
-$V_0$, whose mean APE remains 102.3\%, and the co-jump loading $\rho_j$, whose
-mean estimate has the wrong sign and whose mean APE rises to 796.5\%.
-
-Diagnostic conclusions depend on the stated criterion. The strict
-$\widehat R$--ESS criterion is satisfied by 5/20 groups at $n=1{,}000$ and by
-none at $n=10{,}000$ or $n=100{,}000$. Under the reference-aligned
-$\widehat R<1.05$ criterion alone, 19/20 groups pass at $n=1{,}000$ and all 20
-pass at each of the two longer samples. The contrast indicates that the large
-samples bring the chains into the same posterior region, but the retained
-draws remain too autocorrelated to meet the strict ESS requirement. Therefore,
-the recovery of most structural parameters at $n=100{,}000$ is strong evidence
-that the implementation targets the generating model, while the failures for
-$V_0$ and $\rho_j$ point to persistent weak identification rather than a
-general failure of parameter recovery.
-
-{\color{red}
-To examine adaptation and serial dependence directly, we conducted the
-separate diagnostic rerun reported in the final row of
-Table~\ref{tab:p_parameter_recovery_simulation} for replication 1 at
-$T=n=100{,}000$. Each of four dispersed chains contains 50,000 sweeps.
-Because proposal adaptation remains active through sweep 25,000 and is frozen
-thereafter, sweeps 1--25,000 are designated as burn-in and sweeps
-25,001--50,000 form the retained sample. This boundary is fixed by the
-transition-kernel design rather than selected retrospectively from the plots.
-The complete four-chain run required 5,187.78 seconds (86.46 minutes) of
-wall-clock time.
-
-Removing burn-in eliminates the pronounced initialization transients visible
-in several all-sweep traces, but it does not establish full-vector
-convergence. Under the strict $\widehat R\leq1.01$ and bulk/tail ESS
-$\geq400$ rule, only $\mu$, $\sigma_y$, and $V_0$ pass all thresholds.
-$\alpha$, $\beta$, $\lambda$, and $\kappa$ have $\widehat R\leq1.01$ but
-bulk ESS below 400 (398.6 for $\lambda$), whereas $\sigma_v$, $\rho$,
-$\mu_y$, $\rho_j$, $\mu_v$, and $\theta$ have $\widehat R>1.01$.
-The most severe retained-sample result is for $\mu_v$, with
-$\widehat R=1.037$, bulk ESS 81.4, and tail ESS 226.8. The slowly decaying
-post-burn-in ACFs therefore indicate that 25,000 retained sweeps are
-insufficient for reliable joint inference. We retain the 25,000-sweep burn-in
-because it includes the entire adaptive phase; discarding additional draws
-without extending the run would reduce ESS and would not resolve slow mixing.
-
-Figure~\ref{fig:p_t100k_mcmc_diagnostics} provides a one-page overview of
-the complete four-chain traces. To align the physical-measure presentation
-with the risk-neutral parameterization, the figure reports $\kappa$ and
-$\theta$ but omits $\alpha=\kappa\theta$ and $\beta=1-\kappa$. The complete
-parameter-by-parameter panels---including the all-sweep and post-burn-in
-traces, ACFs, and retained histograms---are reported in
-Appendix~\ref{app:p_t100k_full_mcmc_diagnostics}.
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=0.97\textwidth,height=0.82\textheight,keepaspectratio]{Sections/03_methodology_figures/P_T100k_trace_overview_transparent.png}
-\caption{\textbf{Four-chain trace overview for the $T=n=100{,}000$
-physical-measure simulation.} The panels show all 50,000 sweeps for the 11
-parameters retained under the $(\kappa,\theta)$ parameterization. Vertical
-dotted lines mark the end of the 25,000-sweep adaptive burn-in, and horizontal
-dashed lines mark the generating values.}
-\label{fig:p_t100k_mcmc_diagnostics}
-\end{figure}
-}
-
-\subsubsection{Estimation-window selection and QQ diagnostics}
-\label{subsubsec:p_window_selection}
-
-The estimation window must balance local adaptation against identification.
-A short return window is insufficient for the joint SVCJ specification: it
-contains eleven structural parameters and latent states, while the jump block
-is informed by relatively few events.  The recovery experiment above shows
-that even 1,000 observations do not reliably recover the full parameter vector.
-This concern is consistent with the much longer daily samples used in the
-literature. \citet{ErakerJohannesPolson2003}
-estimate stochastic-volatility jump models from long S\&P~500 and Nasdaq
-histories, and \citet{ChaimLaurini2018} use 1,840 daily Bitcoin observations.
-
-We therefore retain 1,000 returns as a pragmatic baseline rolling window. For a market
-that trades seven days per week, this corresponds to approximately 2.7 years
-and contains about 50 jump days in expectation at the simulation value
-$\lambda^P=0.05$. The simulation shows improved recovery at this length, but
-does not validate full-vector inference or establish that this window is
-optimal. An expanding window and a 2,000-return window therefore
-serve as robustness specifications, and all empirical estimates must be
-accompanied by chain-level convergence diagnostics. For target date $t$, the
-baseline window contains only returns dated strictly before $t$, which
-prevents look-ahead bias.
-
-{\color{red}
-Because the conditional SVCJ return distribution is a normal--jump mixture,
-subtracting the posterior expected jump and dividing by one posterior mean
-variance does not in general produce a Gaussian residual, even when the model
-is correctly specified. We therefore use a posterior-averaged probability
-integral transform (PIT), following the SVCJ implementation of
-\citet{Teng2026CertifiedVB}. This diagnostic applies the PIT transformation of
-\citet{Rosenblatt1952} in the density-forecast evaluation framework of
-\citet{DieboldGuntherTay1998}. For observation $t$, define
-\begin{equation}
-u_t=\frac{1}{G}\sum_{g=1}^{G}
-F\!\left(r_t\mid V_{t-1}^{(g)},\bm{\Theta}^{(g)}\right),
-\qquad
-\widetilde\epsilon_t=\Phi^{-1}(u_t),
-\label{eq:p_pit_residual}
-\end{equation}
-where $(\bm{\Theta}^{(g)},V_{0:T}^{(g)})$ is a paired post-burn-in posterior
-draw. Conditional on $V=V_{t-1}^{(g)}$ and parameters $\bm{\Theta}$, the CDF
-integrates over the return and variance jump mixture,
-\begin{align}
-F(r\mid V,\bm{\Theta})
-={}&(1-\lambda)\Phi\!\left(\frac{r-\mu}{\sqrt V}\right) \nonumber\\
-&+\lambda\int_0^\infty
-\Phi\!\left(
-\frac{r-\mu-\mu_y-\rho_j z}{\sqrt{V+\sigma_y^2}}
-\right)\frac{1}{\mu_v}\exp\!\left(-\frac{z}{\mu_v}\right)\,dz.
-\label{eq:p_pit_mixture_cdf}
-\end{align}
-Under correct conditional calibration, $u_t$ is approximately uniform and
-$\widetilde\epsilon_t$ is approximately standard normal. Unlike the former
-plug-in construction, Equation~\eqref{eq:p_pit_mixture_cdf} assigns jump days
-their full mixture probability rather than subtracting an expected jump.
-
-For each replication-1 nested sample, we average over $G=500$ paired posterior
-draws, comprising 125 evenly spaced retained draws from each of the four
-chains, and evaluate the exponential integral with 20-node Gauss--Laguerre
-quadrature. At $T=1{,}000$, $10{,}000$, and $100{,}000$, respectively, the PIT
-residual standard deviations are 0.95283, 0.96986, and 0.97356, while their
-kurtoses are 2.7827, 2.9508, and 2.9694. The corresponding means are
-$-0.00755$, $-0.00323$, and 0.00037, and the skewness values are $-0.03266$,
-$-0.00563$, and $-0.00765$. By comparison, the posterior plug-in residual
-standard deviations are 0.89015, 0.89616, and 0.89231, with kurtoses of
-2.4621, 2.3477, and 2.3184. Figure~\ref{fig:p_posterior_residual_qq_comparison}
-shows that posterior averaging over the complete jump-mixture CDF substantially
-reduces the inward tail bending, with the agreement improving as the sample
-length increases.
-
-The PIT calculation uses smoothed full-sample draws of $V_{t-1}$ and is
-therefore an in-sample model diagnostic rather than a genuine one-step-ahead
-forecast PIT. Moreover, agreement with the 45-degree line assesses conditional
-distributional fit; it is not evidence by itself that the Markov chains have
-converged. The trace, ACF, $\widehat R$, and ESS results reported above remain
-the relevant MCMC diagnostics. In particular, the low retained-sample ESS for
-several parameters still precludes a claim of full joint convergence despite
-the close-to-normal PIT residuals.
-
-\begin{figure}[htbp]
-\centering
-\subfigure[$T=1{,}000$]{%
-\includegraphics[width=0.32\textwidth]{Sections/03_methodology_figures/P_residual_QQ_PIT_n1000_transparent.png}}
-\hfill
-\subfigure[$T=10{,}000$]{%
-\includegraphics[width=0.32\textwidth]{Sections/03_methodology_figures/P_residual_QQ_PIT_n10000_transparent.png}}
-\hfill
-\subfigure[$T=100{,}000$]{%
-\includegraphics[width=0.32\textwidth]{Sections/03_methodology_figures/P_residual_QQ_PIT_n100000_transparent.png}}
-\caption{\textbf{Posterior-averaged PIT residual QQ diagnostics across nested
-physical-measure simulation samples.} Each panel uses replication 1,
-$G=500$ paired post-burn-in posterior draws across four chains, and 20-node
-Gauss--Laguerre quadrature for the jump-mixture CDF. The solid curves give the
-PIT-residual quantiles and the dashed lines are the standard-normal benchmark.}
-\label{fig:p_posterior_residual_qq_comparison}
-\end{figure}
-}
-
-\clearpage
 
 \subsection{Risk-neutral parameter estimation}
 \label{subsec:q_parameter_estimation}
@@ -431,243 +120,67 @@ Z_{k+1}^V=\rho Z_{k+1}^S
 I_{k+1}=\mathbf{1}\{U_{k+1}<\lambda\}.
 \end{equation}
 
-\subsubsection{Simulation design for Q-parameter recovery}
-\label{subsec:q_parameter_recovery_simulation}
+\subsection{Posterior-predictive density-ratio pricing kernels}
+\label{subsec:pk-density-method}
 
-The data-generating vector is
-\begin{align}
-\boldsymbol{\theta}^{\mathbb Q}_0
-&=\left(V_0,\kappa,\theta,\sigma_v,\rho,\lambda, \mu_y,\sigma_y,\rho_J,\mu_v\right)^{T} \\ 
-&=\left(0.0009,0.7425,0.0008,0.0489,-0.6245,
-       0.0033,0.3166,0.1267,-1.0821,0.0206\right)^{T}.
-\label{eq:q_simulation_true_parameters}
-\end{align}
-We set $S_0=40{,}000$ and $r=\delta=0$. The candidate contract grid
-contains 52 distinct integer maturities spanning 1 to 365 days and 2,001
-equally spaced log-moneyness values from $-0.50$ to $0.50$ at each maturity,
-for a total of 104,052 distinct contracts. To avoid placing mechanically
-large intrinsic-value observations in the loss, the grid retains an
-out-of-the-money put when the strike is below the forward and an
-at-the-money or out-of-the-money call otherwise. The contracts are shuffled
-once using a fixed seed, and the samples are nested:
+With the physical and risk-neutral estimation procedures in place, we combine
+their predictive distributions to estimate a daily sequence of
+seven-calendar-day pricing kernels for Bitcoin.
+For conditioning date $t$, the common state variable under both measures is the
+cumulative BTC/USD log return
 \begin{equation}
-\mathcal D_{100}\subset\mathcal D_{1000}\subset\mathcal D_{10000}.
+    R_{t,t+\tau}=\log(S_{t+\tau}/S_t), \qquad \tau=7.
 \end{equation}
-Thus, $n$ denotes the number of distinct option prices used in calibration,
-not the number of simulated paths.
-
-For each of five replications, synthetic observed prices are formed from
-20,000 paths simulated at $\boldsymbol{\theta}^{\mathbb Q}_0$. Contracts with
-the same maturity share the same terminal-price sample, and the discounted
-average vanilla payoff gives
+The horizon $\tau$ is part of the estimand: changing it changes the two
+conditional return distributions, their smoothing bandwidths and common
+support, and hence the density ratio. The USD-money-market numeraire is used
+for the risk-neutral distribution. With the maintained zero interest and
+dividend rates, the pricing kernel is therefore estimated as
 \begin{equation}
-P_i^{\mathrm{obs}}
-=\frac{1}{M_D}\sum_{m=1}^{M_D}
- e^{-rT_i}\max\!\left\{\omega_i
- \left(S_{T_i}^{(m)}-K_i\right),0\right\},
-\qquad M_D=20{,}000,
-\label{eq:q_simulation_observed_price}
+    \widehat m_t(r)=
+    \frac{\widehat q^{\mathrm{USD}}_t(r)}{\widehat p_t(r)}.
+    \label{eq:pk-density-ratio}
 \end{equation}
-where $\omega_i=1$ for a call and $\omega_i=-1$ for a put. The synthetic
-validation uses standard USD vanilla payoffs under $Q^{\mathrm{USD}}$.
-This convention is compatible with the empirical inverse-option calibration:
-the BTC settlement payoff is
-$H_T^{\mathrm{BTC}}=\max\{\omega(S_T-K),0\}/S_T$, so its terminal USD
-value is $S_T H_T^{\mathrm{BTC}}=\max\{\omega(S_T-K),0\}$. Under the
-maintained zero-rate assumptions, its time-$t$ BTC premium is therefore
+
+Our baseline implementation propagates physical-measure
+parameter and state uncertainty but uses a daily plug-in risk-neutral
+calibration. Under $\mathbb{P}$, we combine the four MCMC chains for date $t$ only after
+burn-in and thinning. Each retained SVCJ parameter vector remains paired with
+the terminal latent variance from the same chain and iteration. For every
+simulated path we sample one such paired posterior draw and simulate the SVCJ
+law forward for seven days. Under $\mathbb{Q}^{\mathrm{USD}}$, we condition on the
+date-$t$ calibrated SVCJ parameter vector, including its initial variance, and
+simulate the same seven-day cumulative BTC/USD log return. The risk-neutral
+jump drift includes the compensator required by the USD martingale restriction;
+we report the Monte Carlo diagnostic for
+$\mathbb{E}_{\mathbb{Q}^{\mathrm{USD}}}[\exp(R_{t,t+\tau})]=1$.
+
+For each measure $M\in\{\mathbb{P},\mathbb{Q}^{\mathrm{USD}}\}$ and date we generate
+$N=100{,}000$ paths and estimate a Gaussian kernel density,
 \begin{equation}
- C_t^{\mathrm{BTC}}
- =\frac{1}{S_t}E_t^{Q^{\mathrm{USD}}}
-       [S_T H_T^{\mathrm{BTC}}]
- =E_t^{Q^{\mathrm{USD}}}
-       \left[\max\left\{\omega\left(\frac{S_T}{S_t}
-                                      -\frac{K}{S_t}\right),0\right\}\right].
- \label{eq:inverse-option-usd-valuation}
+    \widehat f_{M,t}(r;h_{M,t})=
+    \frac{1}{N h_{M,t}}\sum_{i=1}^{N}
+    \phi\!\left(\frac{r-R^{M}_{i,t,t+\tau}}{h_{M,t}}\right).
+    \label{eq:pk-kde}
 \end{equation}
-The empirical Monte Carlo pricer implements this normalized USD payoff and
-compares it with the observed BTC premium. Directly averaging
-$H_T^{\mathrm{BTC}}$ under $Q^{\mathrm{USD}}$ would instead mix a BTC
-payoff with the wrong valuation convention. This currency conversion leaves
-the risk-neutral measure used for the pricing-kernel density unchanged.
+MATLAB's normal-reference selector determines separate baseline bandwidths for
+$\mathbb{P}$ and $\mathbb{Q}^{\mathrm{USD}}$. We assess smoothing sensitivity by multiplying
+both measure-specific baseline bandwidths by $0.75$, $1.00$, and $1.25$. All
+six densities are evaluated on the same 2,001-point grid and numerically
+renormalized on that grid before division.
 
-The experiment uses independent common-random-number sets across the data and
-estimation stages. Specifically,
+Density ratios are reported only on empirically supported states. Let
+$I^P_t$ and $I^Q_t$ denote the respective sample intervals bounded by the
+$0.5$ and $99.5$ percentiles. The valid support is
+$A_t=I^P_t\cap I^Q_t$. We set $\widehat m_t(r)$ to missing outside $A_t$ and
+do not extrapolate, winsorize, or clip the ratio. A date fails descriptively if
+the common interval is empty or too narrow, a KDE is nonfinite, or the
+physical density is nonpositive on valid grid cells. For every bandwidth we
+audit
 \begin{equation}
-P_i^{\mathrm{obs}}
-=\widehat P_i(\boldsymbol{\theta}^{\mathbb Q}_0;Z^{D}),
-\qquad
-P_i^{\mathrm{model}}(\boldsymbol{\theta})
-=\widehat P_i(\boldsymbol{\theta};Z^{E}),
-\qquad Z^{D}\ne Z^{E},
-\label{eq:q_independent_crn_design}
+ \int \widehat p_t(r)\,dr=1,\qquad
+ \int \widehat q^{\mathrm{USD}}_t(r)\,dr=1,\qquad
+ \int_{A_t}\widehat p_t(r)\widehat m_t(r)\,dr
+ =\int_{A_t}\widehat q^{\mathrm{USD}}_t(r)\,dr.
+ \label{eq:pk-numerical-audit}
 \end{equation}
-with $M_E=20{,}000$ estimation paths. The estimation draws $Z^E$ are cached
-and held fixed at every objective evaluation and for every start within a
-replication. Hence the optimizer sees a deterministic objective, but the
-true-parameter loss need not be zero because the data and estimation path sets
-are independent. This design is more stringent than a same-CRN diagnostic,
-under which the true parameter produces zero pricing error by construction.
-
-\subsubsection{Calibration and recovery criterion}
-\label{subsec:q_parameter_recovery_estimation}
-
-For every replication and value of $n$, the ten parameters are estimated by
-bounded nonlinear least squares using MATLAB's trust-region-reflective
-\texttt{lsqnonlin} algorithm. The relative residual for contract $i$ is
-\begin{equation}
-r_i^{USD}(\boldsymbol{\theta})
-=\frac{P_i^{\mathrm{obs, USD}}
-       -P_i^{\mathrm{model, USD}}(\boldsymbol{\theta})}
-       {\max\{P_i^{\mathrm{obs, USD}},10^{-4}S_0\}},
-\label{eq:q_relative_residual_USD}
-\end{equation}
-or equivalently
-\begin{equation}
-r_i^{BTC}(\boldsymbol{\theta})
-=\frac{P_i^{\mathrm{obs, BTC}}
-       -P_i^{\mathrm{model, BTC}}(\boldsymbol{\theta})}
-       {\max\{P_i^{\mathrm{obs, BTC}},10^{-4}\}},
-\label{eq:q_relative_residual_BTC}
-\end{equation}
-and the estimator minimizes
-\begin{equation}
-\widehat{\boldsymbol{\theta}}_n^{\mathbb Q}
-=\arg\min_{\boldsymbol{\theta}\in\Theta}
- \sum_{i\in\mathcal D_n}r_i(\boldsymbol{\theta})^2.
-\label{eq:q_nonlinear_least_squares}
-\end{equation}
-The denominator prevents expensive near-the-money contracts from completely
-dominating the tail options that help identify jump parameters. The parameter
-bounds are
-\begin{align*}
-\boldsymbol{\ell}
-&=(0.00005,0.05,0.00005,0.005,-0.999,
-   0.00005,-0.50,0.005,-8.0,0.0005)^{\prime},\\
-\boldsymbol{u}
-&=(0.01000,2.00,0.01000,0.200,0.500,
-   0.05000,0.80,0.500,2.0,0.1000)^{\prime}.
-\end{align*}
-
-These bounds are economically and numerically motivated regularization
-restrictions rather than parameter ranges copied mechanically from a single
-empirical study.  The support restrictions require
-$V_0,\theta,\sigma_v,\lambda,\sigma_y,$ and $\mu_v$ to be positive, and
-$\rho$ to lie strictly inside the correlation interval.  Because Bitcoin
-trades continuously, the daily-variance bounds
-$V_0,\theta\in[0.00005,0.01]$ correspond to annualized diffusive
-volatilities of approximately 13.5\% to 191\% under a 365-day convention,
-which accommodates both tranquil and stressed cryptocurrency regimes.  The
-Brownian correlation range $\rho\in[-0.999,0.5]$ permits the empirically
-important negative return--variance leverage channel while retaining moderate
-positive dependence as a possibility.  The daily jump-probability range
-$\lambda\in[0.00005,0.05]$ corresponds to approximately 0.018 to 18.25
-expected jump days per year and prevents the jump component from becoming
-either exactly absent or observationally indistinguishable from a high-frequency
-diffusion.
-
-The remaining jump-size bounds are deliberately broad.  The interval
-$\mu_y\in[-0.5,0.8]$ permits large negative and positive conditional log-price
-jumps, while $\sigma_y\in[0.005,0.5]$ permits substantial jump-size
-dispersion.  The parameter $\rho_J\in[-8,2]$ is a loading of the variance jump
-in the conditional mean of the return jump, not a correlation coefficient;
-its negative region permits crashes to coincide with upward variance jumps.
-Together with $\mu_v\in[0.0005,0.1]$, these bounds guarantee
-$1-\rho_J\mu_v>0$ throughout the search region, so the risk-neutral jump
-compensator in equation~\eqref{eq:q_svcj_jump_compensator} remains finite.
-
-Finally, $\kappa\in[0.05,2]$ imposes positive variance mean reversion and is
-adapted to the daily Euler implementation rather than taken directly from
-continuous-time equity-index estimates.  In the shock-free Euler recursion,
-the coefficient on lagged variance is $1-\kappa$; setting the upper bound to
-two rules out coefficients with absolute value greater than one and therefore
-excludes mechanically explosive mean-reversion dynamics.  The endpoint
-$\kappa=2$ is retained as a numerical boundary but is not strictly
-contractive.  We do not separately impose the diffusion Feller condition
-$2\kappa\theta\geq\sigma_v^2$, because the data-generating calibration used
-in the recovery experiment need not satisfy it and the implementation instead
-enforces nonnegative simulated variance through full truncation.  Boundary-hit
-frequencies are reported as an identification diagnostic; systematic contact
-with a bound would motivate a dedicated sensitivity calibration rather than an
-economic interpretation of the constrained estimate.
-
-We use four deterministic mild-SV initial vectors. They begin from
-economically regular stochastic-volatility regimes while holding the jump
-parameters at the common neutral values
-$(\lambda,\mu_y,\sigma_y,\rho_J,\mu_v)
-=(0.003,0,0.05,0,0.02)$. This structured design proved more reliable than
-widely dispersed random starts. Parameter scaling is start-dependent,
-\begin{equation}
-\mathrm{TypicalX}_j=\max\{|\theta_j^{(0)}|,10^{-3}\},
-\end{equation}
-and forward finite differences use a relative step of $10^{-2}$. The
-true-parameter vector is not included among the starts. For each replication
-we retain the solution with the smallest relative-residual sum of squares.
-
-Parameter recovery is evaluated using absolute percentage error,
-\begin{equation}
-\operatorname{APE}_j
-=100\left|
-\frac{\widehat\theta_j-\theta_{0,j}}
-     {\theta_{0,j}}
-\right|.
-\label{eq:q_parameter_ape}
-\end{equation}
-Table~\ref{tab:q_parameter_recovery_simulation} reports estimates averaged
-across the five replications. APE is computed within each replication and
-then averaged, so it is not generally equal to the percentage error of the
-reported mean estimate.
-
-\begin{table}[htbp]
-\centering
-\scriptsize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrrr}
-\toprule
-& & \multicolumn{3}{c}{Mean estimated parameter}
-& \multicolumn{3}{c}{Mean APE (\%)}\\
-\cmidrule(lr){3-5}\cmidrule(lr){6-8}
-Parameter & True value & $n=100$ & $n=1{,}000$ & $n=10{,}000$
-& $n=100$ & $n=1{,}000$ & $n=10{,}000$\\
-\midrule
-$V_0$      & 0.000900 & 0.001038 & 0.000933 & 0.000918 & 29.98 & 9.06  & 3.68\\
-$\kappa$   & 0.742500 & 0.396534 & 0.561539 & 0.547842 & 46.59 & 24.37 & 26.22\\
-$\theta$   & 0.000800 & 0.000856 & 0.000924 & 0.000897 & 15.13 & 21.49 & 14.86\\
-$\sigma_v$ & 0.048900 & 0.038726 & 0.035032 & 0.038401 & 22.93 & 29.50 & 21.47\\
-$\rho$     & $-0.624500$ & $-0.288091$ & $-0.667680$ & $-0.614877$ & 53.87 & 18.42 & 17.05\\
-$\lambda$  & 0.003300 & 0.003844 & 0.003427 & 0.002961 & 16.63 & 25.50 & 21.96\\
-$\mu_y$    & 0.316600 & 0.203652 & 0.318214 & 0.323335 & 35.68 & 23.14 & 14.92\\
-$\sigma_y$ & 0.126700 & 0.044407 & 0.120930 & 0.120403 & 64.95 & 11.17 & 10.10\\
-$\rho_J$   & $-1.082100$ & 1.848960 & $-0.145671$ & 1.054524 & 270.87 & 262.33 & 197.45\\
-$\mu_v$    & 0.020600 & 0.018796 & 0.012498 & 0.009348 & 23.28 & 42.39 & 54.62\\
-\midrule
-Mean APE   & & & & & 57.99 & 46.74 & 38.23\\
-Median APE & & & & & 32.83 & 23.75 & 19.26\\
-\bottomrule
-\end{tabular}%
-}
-\caption{\textbf{Simulation-based recovery of risk-neutral SVCJ parameters.}
-The table reports results from five independent replications. Synthetic
-observed prices and model prices use separate sets of 20,000 Monte Carlo paths.
-For each replication, the calibration selects the lowest-loss solution among
-four deterministic mild-SV starts. The option samples are nested across
-$n=100$, $1{,}000$, and $10{,}000$. Mean APE is calculated parameter by
-parameter across replications. The final two rows summarize the ten reported
-parameter-specific APE values.}
-\label{tab:q_parameter_recovery_simulation}
-\end{table}
-
-The cross-sectional increase in option count improves recovery on average.
-The mean parameter APE decreases from 57.99\% at $n=100$ to 46.74\% at
-$n=1{,}000$ and 38.23\% at $n=10{,}000$; the corresponding median falls from
-32.83\% to 23.75\% and 19.26\%. Recovery improves especially for $V_0$,
-$\rho$, $\mu_y$, and $\sigma_y$. The improvement is not uniform, however.
-The co-jump parameter $\rho_J$ remains weakly identified, and the APE of
-$\mu_v$ increases with $n$. These patterns are consistent with compensation
-among jump intensity, jump-size, and co-jump parameters. They also show why
-pricing fit alone cannot be treated as evidence of parameter identification.
-Nevertheless, the decline in the central tendency of APE demonstrates that a
-richer option cross-section provides useful recovery information, while the
-remaining jump-parameter instability motivates the multiple-start,
-diagnostic, and robustness procedures used in the market-data calibration.
-
-\input{Sections/pricing-kernel-density-method}

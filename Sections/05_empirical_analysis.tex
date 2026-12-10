@@ -1,67 +1,17 @@
-\subsection{Posterior-predictive density-ratio pricing kernels}
-\label{subsec:pk-density-method}
+\section{Empirical Analysis}\label{sec:empirical_analysis}
 
-With the physical and risk-neutral estimation procedures in place, we combine
-their predictive distributions to estimate a daily sequence of
-seven-calendar-day pricing kernels for Bitcoin.
-For conditioning date $t$, the common state variable under both measures is the
-cumulative BTC/USD log return
-\begin{equation}
-    R_{t,t+\tau}=\log(S_{t+\tau}/S_t), \qquad \tau=7.
-\end{equation}
-The horizon $\tau$ is part of the estimand: changing it changes the two
-conditional return distributions, their smoothing bandwidths and common
-support, and hence the density ratio. The USD-money-market numeraire is used
-for the risk-neutral distribution. With the maintained zero interest and
-dividend rates, the pricing kernel is therefore estimated as
-\begin{equation}
-    \widehat m_t(r)=
-    \frac{\widehat q^{\mathrm{USD}}_t(r)}{\widehat p_t(r)}.
-    \label{eq:pk-density-ratio}
-\end{equation}
+\subsection{Physical-measure estimates and diagnostics}
+\label{sec:p-estimation-results}
 
-Our baseline implementation propagates physical-measure
-parameter and state uncertainty but uses a daily plug-in risk-neutral
-calibration. Under $\mathbb{P}$, we combine the four MCMC chains for date $t$ only after
-burn-in and thinning. Each retained SVCJ parameter vector remains paired with
-the terminal latent variance from the same chain and iteration. For every
-simulated path we sample one such paired posterior draw and simulate the SVCJ
-law forward for seven days. Under $\mathbb{Q}^{\mathrm{USD}}$, we condition on the
-date-$t$ calibrated SVCJ parameter vector, including its initial variance, and
-simulate the same seven-day cumulative BTC/USD log return. The risk-neutral
-jump drift includes the compensator required by the USD martingale restriction;
-we report the Monte Carlo diagnostic for
-$\mathbb{E}_{\mathbb{Q}^{\mathrm{USD}}}[\exp(R_{t,t+\tau})]=1$.
+The rolling physical-measure estimator produces 366 daily estimates for 2024. No date passes the strict convergence screen requiring all reported parameters and the stored conditional log-likelihood to satisfy the stated R-hat and ESS thresholds. We therefore report the estimates together with chain diagnostics and treat them as inputs with material uncertainty rather than as fully validated structural estimates.
 
-For each measure $M\in\{\mathbb{P},\mathbb{Q}^{\mathrm{USD}}\}$ and date we generate
-$N=100{,}000$ paths and estimate a Gaussian kernel density,
-\begin{equation}
-    \widehat f_{M,t}(r;h_{M,t})=
-    \frac{1}{N h_{M,t}}\sum_{i=1}^{N}
-    \phi\!\left(\frac{r-R^{M}_{i,t,t+\tau}}{h_{M,t}}\right).
-    \label{eq:pk-kde}
-\end{equation}
-MATLAB's normal-reference selector determines separate baseline bandwidths for
-$\mathbb{P}$ and $\mathbb{Q}^{\mathrm{USD}}$. We assess smoothing sensitivity by multiplying
-both measure-specific baseline bandwidths by $0.75$, $1.00$, and $1.25$. All
-six densities are evaluated on the same 2,001-point grid and numerically
-renormalized on that grid before division.
+\subsection{Risk-neutral calibration and price fit}
+\label{sec:q-estimation-results}
 
-Density ratios are reported only on empirically supported states. Let
-$I^P_t$ and $I^Q_t$ denote the respective sample intervals bounded by the
-$0.5$ and $99.5$ percentiles. The valid support is
-$A_t=I^P_t\cap I^Q_t$. We set $\widehat m_t(r)$ to missing outside $A_t$ and
-do not extrapolate, winsorize, or clip the ratio. A date fails descriptively if
-the common interval is empty or too narrow, a KDE is nonfinite, or the
-physical density is nonpositive on valid grid cells. For every bandwidth we
-audit
-\begin{equation}
- \int \widehat p_t(r)\,dr=1,\qquad
- \int \widehat q^{\mathrm{USD}}_t(r)\,dr=1,\qquad
- \int_{A_t}\widehat p_t(r)\widehat m_t(r)\,dr
- =\int_{A_t}\widehat q^{\mathrm{USD}}_t(r)\,dr.
- \label{eq:pk-numerical-audit}
-\end{equation}
+The risk-neutral calibration produces estimates for all 366 calendar dates using the 15-minute half-window and 100,000 Monte Carlo paths. All dates return a positive optimizer exit flag. Sixteen dates have at least one fitted parameter at a search boundary, so the calibration is used for pricing and density construction with boundary diagnostics retained; a positive exit flag is not interpreted as proof of global identification.
+
+\subsection{January 2024 pricing-kernel pilot}
+\label{sec:pk-pilot}
 
 The formal empirical period is the full 2024 calendar year. While the
 physical-measure estimation is being refined, we restrict this methodological

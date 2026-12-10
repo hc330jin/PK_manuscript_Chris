@@ -57,29 +57,13 @@
 
 
 
-\section{Preliminaries and our methodology}\label{sec:preliminaries}
+\section{Methodology}\label{sec:preliminaries}
 
 \input{Sections/03_methodology}
 
+\input{Sections/04_simulation_study}
 
-\section{Empirical Analysis} \label{sec:empirical_analysis}
-
-\subsection{Physical-measure estimates and diagnostics}
-\label{sec:p-estimation-results}
-
-{\color{red}For every calendar day in 2024, the information set contains the
-preceding 1,000 returns and excludes the return dated $t$, preventing
-look-ahead bias. Each daily window is estimated using four chains of 50,000
-sweeps, with the first 25,000 sweeps discarded as adaptive burn-in. The chains
-are initialized around the preceding day's posterior mean and saved for
-restartability. The residual diagnostic uses the posterior-averaged
-probability integral transform (PIT): for each return it averages the complete
-normal--jump mixture CDF over paired post-burn-in parameter and latent-variance
-draws and then applies the inverse standard-normal CDF. The resulting QQ plot
-is an in-sample conditional-distribution diagnostic; it is neither a test that
-raw Bitcoin returns are Gaussian nor, by itself, evidence of MCMC
-convergence.}
-
+\input{Sections/05_empirical_analysis}
 
 
 \section{Conclusion} \label{sec:conclusion}
@@ -571,14 +555,14 @@ For $t=1, 2, \cdots$ do:
     \includegraphics[width=\linewidth]{appendix/mcmc_independence_figures/independence_post_burnin_trace_acf.png}
     \includegraphics[width=\linewidth]{appendix/mcmc_independence_figures/independence_full_trace_acf.png}
     \caption{Result of using MCMC to sample a distribution in continuous case}
-    \label{fig:placeholder}
+    \label{fig:mcmc_independence_trace_acf}
 \end{figure}
 \begin{figure}
     \centering
     \includegraphics[width=\linewidth]{appendix/mcmc_independence_figures/independence_histogram.png}
     \includegraphics[width=0.5\linewidth]{appendix/mcmc_independence_figures/independence_qq.png}
     \caption{Result of using MCMC to sample a distribution in continuous case}
-    \label{fig:placeholder}
+    \label{fig:mcmc_independence_histogram}
 \end{figure}
 
 
@@ -601,8 +585,8 @@ it does so. A three-state example makes every quantity explicit.
 \subsubsection*{Stationarity}
 
 Let $\pi$ denote the target distribution --- here the posterior
-$p(\bm{\Theta}\mid y)$ --- known only up to the normalizing constant
-\eqref{eq:normconst}, so that $\pi(x)\propto w(x)$ for a computable weight
+$p(\bm{\Theta}\mid y)$ --- known only up to an unknown normalizing constant,
+so that $\pi(x)\propto w(x)$ for a computable weight
 function $w$. A Markov chain on a state space $\mathcal{X}$ is characterized by
 its transition kernel
 \begin{equation}
@@ -710,8 +694,7 @@ The reverse inequality follows by symmetry, and the case $x=y$ is immediate.
 \end{proof}
 
 Only the ratio $w(y)/w(x)$ enters \eqref{eq:mh_general}. The normalizing
-constant \eqref{eq:normconst} cancels, which is the property already exploited
-in \eqref{eq:mh}. Combining Propositions~\ref{prop:db_implies_stationarity}
+constant cancels in the acceptance ratio. Combining Propositions~\ref{prop:db_implies_stationarity}
 and~\ref{prop:mh_db} with \eqref{eq:ergodic} completes the justification: the
 sampler targets $\pi$, and time averages along its path converge to posterior
 expectations.
@@ -723,7 +706,7 @@ Let $\mathcal{X}=\{1,2,3\}$ and suppose only the unnormalized weights
     w(1)=1,\qquad w(2)=2,\qquad w(3)=3
 \end{equation*}
 can be evaluated, the constant $w(1)+w(2)+w(3)=6$ being treated as unknown
-exactly as $p(y)$ is unknown in \eqref{eq:normconst}. The target is therefore
+exactly as $p(y)$ is unknown. The target is therefore
 $\pi=\left(\tfrac{1}{6},\tfrac{1}{3},\tfrac{1}{2}\right)$, which the algorithm
 must recover without ever using the number $6$.
 
@@ -805,7 +788,7 @@ directly and sample without recourse to MCMC. The value of the argument is that
 nothing in it depends on the cardinality of $\mathcal{X}$: Propositions
 \ref{prop:db_implies_stationarity} and \ref{prop:mh_db} apply verbatim when the
 state is the parameter vector $\bm{\Theta}$ together with the latent variance
-path $\left\{V_t\right\}$, where \eqref{eq:normconst} is unavailable but the
+path $\left\{V_t\right\}$, where the normalizing constant is unavailable but the
 weight ratios remain elementary to compute.
 
 \subsubsection*{Practical consequences}
