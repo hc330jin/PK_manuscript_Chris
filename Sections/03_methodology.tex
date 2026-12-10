@@ -15,27 +15,25 @@ observed returns and option transactions over the full 2024 calendar year.
 \subsubsection{SVCJ dynamics and MCMC estimation}
 \label{subsubsec:p_svcj_mcmc}
 
-We estimate the physical-measure SVCJ model from daily BTC/USD log returns.
+We estimate the physical-measure SVCJ model from daily BTC/USD log returns, which is denoted by $R_t=\log(S_t/S_{t-1})$.
 The daily Euler transition is
 \begin{align}
-r_t &= \mu^P+\sqrt{V_{t-1}}\epsilon^y_t+J_t Z^y_t,
+R_t &= \mu^\mathbb{P}+\sqrt{V_{t-1}}\epsilon^y_t+J_t Z^y_t,
 \label{eq:p_svcj_return}\\
-V_t &= \alpha^P+\beta^P V_{t-1}
-      +\sigma_v^P\sqrt{V_{t-1}}\epsilon^v_t+J_t Z^v_t,
+V_t &= \alpha^\mathbb{P}+\beta^\mathbb{P} V_{t-1}+\sigma_v^\mathbb{P}\sqrt{V_{t-1}}\epsilon^v_t+J_t Z^v_t,
 \label{eq:p_svcj_variance}
 \end{align}
-where $\operatorname{corr}(\epsilon^y_t,\epsilon^v_t)=\rho^P$,
-$J_t\sim\operatorname{Bernoulli}(\lambda^P)$,
-$Z^v_t\sim\operatorname{Exp}(\mu_v^P)$, and
+where $\operatorname{corr}(\epsilon^y_t,\epsilon^v_t)=\rho^\mathbb{P}$,
+$J_t\sim\operatorname{Bernoulli}(\lambda^\mathbb{P})$,
+$Z^v_t\sim\operatorname{Exp}(\mu_v^\mathbb{P})$, and
 \begin{equation}
 Z^y_t\mid Z^v_t
-\sim\mathcal{N}\!\left(\mu_y^P+\rho_j^P Z^v_t,
-                        (\sigma_y^P)^2\right).
+\sim\mathcal{N}\!\left(\mu_y^\mathbb{P}+\rho_j^\mathbb{P} Z^v_t, (\sigma_y^{\mathbb{P}})^2\right).
 \end{equation}
 The exponential distribution is parameterized by its mean. The restrictions
-$\alpha^P>0$ and $0<\beta^P<1$ imply the no-jump long-run variance
-$\theta^P=\alpha^P/(1-\beta^P)$ and mean-reversion rate
-$\kappa^P=1-\beta^P$.
+$\alpha^\mathbb{P}>0$ and $0<\beta^\mathbb{P}<1$ imply the no-jump long-run variance
+$\theta^\mathbb{P}=\alpha^\mathbb{P}/(1-\beta^\mathbb{P})$ and mean-reversion rate
+$\kappa^\mathbb{P}=1-\beta^\mathbb{P}$.
 
 {\color{red}
 To illustrate the return behavior implied by these dynamics,
