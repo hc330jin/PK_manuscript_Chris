@@ -76,6 +76,49 @@ current strict convergence screen and records 10--14 parameter warnings. We reta
 and flag these dates rather than selecting on convergence while the
 $\mathbb{P}$-measure estimation is being improved.
 
+We quantify uncertainty in the physical component using conditional posterior
+replicates while holding the saved $\mathbb{Q}^{\mathrm{USD}}$ density fixed.
+For each date, $B=400$ equally chain-weighted paired parameter/state rows are
+selected from the four physical-measure chains. Conditional on each row, we
+simulate $M=5{,}000$ seven-day returns using common, prefix-stable shocks. A
+linearly binned, zero-padded Gaussian convolution evaluates the P density on
+the complete saved 2,001-cell grid, which is normalized before log pricing
+kernels are retained at at most 401 exact cells in $A_t$. We repeat the
+calculation at $0.75$, $1.00$, and $1.25$ times the baseline P bandwidth while
+holding the corresponding saved Q density fixed.
+
+At each state, the 2.5 and 97.5 percentiles of replicate log pricing kernels
+define the 95\% pointwise band. For a descriptive simultaneous envelope, let
+$\widetilde\ell_t(r)$ and $s_t(r)$ be the pointwise median and sample standard
+deviation and define
+\begin{equation}
+ T_{b,t}=\max_{r\in A_t}
+ \left|\frac{\ell^{(b)}_t(r)-\widetilde\ell_t(r)}{s_t(r)}\right|.
+\end{equation}
+The 95th percentile $c_{0.95,t}$ of $T_{b,t}$ yields
+$\widetilde\ell_t(r)\pm c_{0.95,t}s_t(r)$, exponentiated for display. The saved
+Scheme B kernel is overlaid as a reference and need not equal the median.
+
+The settings pass predeclared numerical gates on 1 January. Increasing $M$
+from 5,000 to 10,000 changes the median curve by 2.34\% of the median pointwise
+width and changes that width by 3.61\%. Increasing $B$ from 200 to 400 changes
+the median width by 2.11\% and the simultaneous critical value by 2.40\%. A
+separate ordinary bootstrap fixes P at the standardized posterior-medoid row,
+resamples $M$ observations from a $10M$ P pool and a 100,000-path plug-in Q
+pool, and measures numerical Monte Carlo and KDE variation. Its median 95\%
+log-band width is 0.47349, compared with 1.19866 for the P-posterior calculation
+(ratio 0.395). Bootstrap replicates are never pooled with posterior replicates.
+
+All 31 dates accept 400 of 400 replicates. At the baseline bandwidth, median
+pointwise 95\% log-band width has a cross-date median of 1.09094 and ranges
+from 0.81019 on 27 January to 1.38196 on 22 January. Simultaneous critical
+values range from 3.288 to 3.973. These are Q-plug-in conditional posterior
+summaries, not coverage-calibrated frequentist confidence bands or
+unconditional Bayesian credible bands. They omit Q calibration uncertainty
+and KDE bias correction, and the strict P convergence failures remain
+material. The next extension is an option-level bootstrap that recalibrates Q
+within each resample.
+
 Figures~\ref{fig:pk-density-20240101} and~\ref{fig:pk-density-20240108}
 illustrate the construction for January 1 and January 8, 2024. In each figure,
 the upper panel compares the physical and USD risk-neutral predictive
@@ -134,6 +177,32 @@ multiplier of 1; white areas lie outside each date's common empirical support
 and contain no reported estimate. All 31 dates are retained despite
 physical-measure convergence warnings.}
 \label{fig:january-pk-heatmap}
+\end{figure}
+
+Figure~\ref{fig:pk-uncertainty-20240101} overlays the saved Scheme B reference,
+conditional posterior median, pointwise band, and simultaneous envelope for
+each P-bandwidth multiplier. Figure~\ref{fig:january-pk-width-heatmap} shows
+$\log(U/L)$ for the baseline pointwise band; white cells are outside the daily
+reporting interval and are not extrapolated.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.96\textwidth]{Sections/03_methodology_figures/pk_uncertainty_2024-01-01.png}
+\caption{\textbf{Conditional P-posterior pricing-kernel bands on January 1,
+2024.} The three panels use P-bandwidth multipliers 0.75, 1, and 1.25 while
+holding the corresponding saved Q density fixed. Shading gives the 95\%
+pointwise band and descriptive simultaneous envelope. The logarithmic vertical
+scale preserves visibility of both central and tail uncertainty.}
+\label{fig:pk-uncertainty-20240101}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.96\textwidth]{Sections/03_methodology_figures/january_pk_uncertainty_width_heatmap.png}
+\caption{\textbf{January conditional posterior pointwise-band width.} Color
+reports $\log(U/L)$ for the baseline-bandwidth 95\% pointwise band. White
+regions are outside each date's reporting support; no extrapolation is used.}
+\label{fig:january-pk-width-heatmap}
 \end{figure}
 
 Finally, the conditioning information sets are not exactly synchronous. The
